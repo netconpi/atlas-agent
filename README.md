@@ -6,7 +6,7 @@ It only talks. Atlas has no way to give it commands, settings or updates: of eve
 
 ## Set it up
 
-Atlas has to let the address of the server in first. Then open the server in Atlas and press «Подключить сбор»: the popup leads through these steps and gives out the key. On the server, run these one after another:
+Open the server in Atlas and press «Подключить сбор»: the popup leads through these steps and gives out the key. On the server, run these one after another:
 
 ```bash
 curl -fsSLO https://github.com/netconpi/atlas-agent/releases/latest/download/get.sh
@@ -68,7 +68,7 @@ sudo journalctl -n 30 -u 'atlas-agent-*'
 |---|---|
 | «Атлас принимает отчёты» | All is well |
 | «Атлас не узнал ключ», «Атлас не знает этот ключ» | A newer key has been given out, or someone pressed «Отключить». Take a new key in the server's card and run `sudo atlas-agent-update` |
-| «Атлас не принимает отчёты с адреса этого сервера» | Either the address is not let in yet: the owner of Atlas adds it to its list. Or the server has moved to another address: then its card says «Ключом этого сервера пользуется кто-то ещё», and a new key helps. If nobody has moved it, find out who has the key |
+| «Атлас не принимает отчёты с адреса этого сервера» | Atlas lets in only the address that was named when the key was given out, a few seconds after that. Either the server goes out to the internet from another address, or it has moved. In its card, get a new key and name the right address with «Другой адрес». If nobody has moved it, find out who has the key |
 | «Атлас пока не отвечает», «Атлас не берёт отчёт (…)» | Check that Atlas opens in a browser. If it does, the way to it is closed: see [the check below](#is-the-way-to-atlas-open). Nothing is lost meanwhile |
 | «Атлас не берёт отчёт (… certificate …)» | The clock of the server is wrong (`date`), or its list of certificates is old: `sudo apt install ca-certificates` |
 | «По этому адресу нет Атласа» | Atlas is stopped or has been deployed without the address for agents. |

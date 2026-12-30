@@ -29,5 +29,6 @@ if [[ -n $dry ]]; then echo "Готово, лежит в dist/. Не опубл�
 
 read -rp "Опубликовать версию $version на GitHub? Напишите «да»: " yes
 [[ $yes == да ]] || stop "Не опубликовано."
-git push origin HEAD
-gh release create "v$version" --target "$(git rev-parse HEAD)" --title "Версия $version" --generate-notes dist/atlas-agent.tar.gz dist/atlas-agent.tar.gz.sig dist/get.sh
+git tag "v$version"
+git push --atomic origin HEAD "v$version"
+gh release create "v$version" --verify-tag --title "Версия $version" --generate-notes dist/atlas-agent.tar.gz dist/atlas-agent.tar.gz.sig dist/get.sh

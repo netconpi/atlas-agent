@@ -9,7 +9,7 @@ set -euo pipefail
 
 RELEASES=https://github.com/netconpi/atlas-agent/releases
 # Whoever holds the other half of this key can make a release. It is not on GitHub: getting in there is not enough
-SIGNER=''
+SIGNER='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAc2QIZgZuRxL1qDmeOWeTRWf+TNIAK6s2UhA1qut4cI'
 
 stop() { printf '\n%s\n' "$@" >&2; exit 1; }
 

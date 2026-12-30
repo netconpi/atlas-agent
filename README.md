@@ -242,18 +242,14 @@ Only the sending part:
 
 ## Releases
 
-Once, make the key that signs them. It asks for a password: choose one you use nowhere else.
+Releases are signed with a key that is on the owner's own computer only. Its open half is in the line `SIGNER=` of `get.sh`. Keep a copy of the key and its password somewhere safe: without them no installed agent takes an update any more, and `get.sh` has to be run anew on every server.
 
-```bash
-ssh-keygen -t ed25519 -C atlas-agent-release -f ~/.ssh/atlas-agent-release
-```
+1. Raise `VERSION`, commit, and run `./release.sh`. It runs the tests, builds, and puts a draft on GitHub that nobody else sees.
+2. On your own computer, download `atlas-agent.tar.gz` from the draft. In the folder where it is:
 
-Put the first two words of `~/.ssh/atlas-agent-release.pub` into the line `SIGNER=` of `get.sh`. Keep a copy of the key and its password somewhere safe: without them no installed agent takes an update any more, and `get.sh` has to be run anew on every server.
+   ```bash
+   ssh-keygen -Y sign -f ~/.ssh/atlas-agent-release -n atlas-agent-release atlas-agent.tar.gz
+   ```
 
-Then, for every release: raise `VERSION`, commit, and
-
-```bash
-./release.sh
-```
-
-It runs the tests, signs, and asks before it publishes. `./release.sh --dry-run` stops before that and leaves the files in `dist/`.
+   This makes `atlas-agent.tar.gz.sig`. Press the pencil on the draft, add that file and save. Don't publish there.
+3. Run `./release.sh --publish`. It checks the signature the way every server will, and only then publishes.

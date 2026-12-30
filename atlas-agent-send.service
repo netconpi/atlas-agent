@@ -1,0 +1,67 @@
+# The sending part: sees finished reports and the key, and can connect to nobody but Atlas. What each line is for: README.md
+[Unit]
+Description=Atlas agent, sending part: sends finished reports to Atlas and to nobody else
+Wants=network-online.target atlas-agent-read.service
+After=network-online.target atlas-agent-read.service
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+[Service]
+# Tries to break out of what is set below. If anything gets through, the agent is not started.
+ExecStartPre=/usr/bin/python3 -I /usr/local/lib/atlas-agent/agent.py try-out send
+ExecStart=/usr/bin/python3 -I /usr/local/lib/atlas-agent/agent.py send
+Restart=always
+RestartSec=10
+
+# Where Atlas is. The same address stands in both lines: the first is where to connect, the second makes it the only one possible
+Environment=ATLAS_HOST=atlas-agent.ntc.ad ATLAS_ADDRESS=185.171.83.162 ATLAS_REPORTS=/reports
+IPAddressAllow=185.171.83.162
+IPAddressDeny=any
+RestrictAddressFamilies=AF_INET
+
+# A user of its own that exists only while this runs. The key is handed over by systemd: its file stays closed to everyone but root
+DynamicUser=yes
+User=atlas-agent-send
+LoadCredential=token:/etc/atlas-agent/token
+StateDirectory=atlas-agent-send
+
+# Its root folder is an empty one, and of its own. Of the server it sees only what is named here, read-only: the installed programs,
+# the certificates and the finished reports
+RootDirectory=/usr/local/lib/atlas-agent/root-send
+MountAPIVFS=yes
+BindReadOnlyPaths=/usr -/lib -/lib64 -/etc/ssl/certs -/etc/pki
+BindReadOnlyPaths=/var/lib/atlas-agent-read/outbox:/reports
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateUsers=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+# No rights of root, no way to get them, and no way to start another program (the last word of SystemCallFilter)
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources clone clone3 fork vfork
+SystemCallErrorNumber=EPERM
+
+# Never in the way of the real work of the server
+Nice=10
+CPUQuota=25%
+MemoryMax=96M
+TasksMax=2
+
+[Install]
+WantedBy=multi-user.target

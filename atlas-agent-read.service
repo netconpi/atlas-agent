@@ -1,0 +1,65 @@
+# The reading part: sees the state of the server and its login records, and has no network. What each line is for: README.md
+[Unit]
+Description=Atlas agent, reading part: the state of the server and who logged in; no network
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+[Service]
+# Tries to break out of what is set below. If anything gets through, the agent is not started.
+ExecStartPre=/usr/bin/python3 -I /usr/local/lib/atlas-agent/agent.py try-out read
+ExecStart=/usr/bin/python3 -I /usr/local/lib/atlas-agent/agent.py read
+Restart=always
+RestartSec=10
+
+# A user of its own that nobody can sign in as; only here it may read the journal of the server. Not DynamicUser:
+# such a user cannot ask systemd what is running (Ubuntu 24.04)
+User=atlas-agent-read
+SupplementaryGroups=systemd-journal
+StateDirectory=atlas-agent-read
+StateDirectoryMode=0700
+UMask=0022
+RemoveIPC=yes
+# What the part for the firewall has found is passed on from here
+Environment=ATLAS_SEEN=/run/atlas-agent-rules/seen
+
+# No network at all; a socket within the server only, to ask systemd what is running
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+# That socket may still reach systemd-logind, which could start a helper for this user outside the sandbox. The helper
+# would live under /run/user; with no way in there, logind has nothing to hand over. The reading part never needs it.
+InaccessiblePaths=-/run/docker.sock -/run/containerd -/run/podman -/etc/atlas-agent -/run/user
+
+# Changes nothing on the server. /home stays visible, so that a disk of its own under it is counted
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+# No rights of root, and no way to get them
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+# Never in the way of the real work of the server
+Nice=10
+CPUQuota=25%
+MemoryMax=96M
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

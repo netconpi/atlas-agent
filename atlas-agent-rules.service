@@ -1,0 +1,73 @@
+# The part for the firewall: sees the open ports and the rules of the firewall, nothing else. What each line is for: README.md
+[Unit]
+Description=Atlas agent, part for the firewall: the open ports and who may use them; changes nothing
+After=network.target
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+[Service]
+# Tries to break out of what is set below. If anything gets through, the agent is not started.
+ExecStartPre=/usr/bin/python3 -I /usr/local/lib/atlas-agent/agent.py try-out rules
+ExecStart=/usr/bin/python3 -I /usr/local/lib/atlas-agent/agent.py rules
+Restart=always
+RestartSec=10
+
+# The one right out of those of root that any part of the agent has. Without it the system shows nobody its rules, and it
+# knows no smaller one that would do: whoever may list the rules may change them too. That is why this part stands alone,
+# takes nothing from anybody and only starts programs that list
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+
+# A user of its own that nobody can sign in as. The reading part is let into the group to fetch what was found
+User=atlas-agent-rules
+Group=atlas-agent-read
+RuntimeDirectory=atlas-agent-rules
+RuntimeDirectoryMode=0750
+UMask=0027
+
+# It has to stand in the network of the server to see its rules, but it can only talk to the kernel there: no connection
+# to another machine or to a program on this one
+RestrictAddressFamilies=AF_NETLINK
+IPAddressDeny=any
+
+# Its root folder is an empty one, and of its own: systemd makes folders in it to hang things on, and those of another part
+# would look like a way out. Of the server it sees only the installed programs, read-only, and which parts are built into
+# the kernel: where the firewall is not in use, asking for its rules would start it
+RootDirectory=/usr/local/lib/atlas-agent/root-rules
+MountAPIVFS=yes
+BindReadOnlyPaths=/usr -/bin -/sbin -/lib -/lib64
+BindReadOnlyPaths=-/usr/lib/modules/%v/modules.builtin:/built-in
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+# Never in the way of the real work of the server. A list of many thousands of addresses may take more memory than this:
+# then only the program that lists it is stopped, and the names of the lists have to do
+Nice=10
+CPUQuota=25%
+MemoryMax=192M
+OOMPolicy=continue
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

@@ -14,14 +14,14 @@ SIGNER=''
 stop() { printf '\n%s\n' "$@" >&2; exit 1; }
 
 main() {
-  local want=${1:-} installed=/usr/local/lib/atlas-agent/agent.py now= from new tmp f
+  local want=${1:-} installed=/usr/local/lib/atlas-agent/agent.py now= from new f
   [[ $# -le 1 && $want =~ ^([1-9][0-9]{0,3})?$ ]] || stop "Можно указать только номер версии, например: sudo atlas-agent-update 3"
   [[ $EUID -eq 0 ]] || stop "Нужны права администратора. Запустите так: sudo bash $0"
   [[ -n $SIGNER ]] || stop "В этом файле нет ключа, которым подписаны выпуски. Возьмите его со страницы $RELEASES"
   for f in curl tar ssh-keygen; do command -v "$f" >/dev/null || stop "Не хватает программы $f. Её ставит команда:  sudo apt install curl tar openssh-client"; done
   [[ -e $installed ]] && now=$(version_in "$installed")
 
-  tmp=$(mktemp -d)
+  tmp=$(mktemp -d) # not local: the trap needs it after main() is over
   trap 'rm -rf "$tmp"' EXIT
   from=$RELEASES/latest/download
   [[ -n $want ]] && from=$RELEASES/download/v$want
